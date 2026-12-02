@@ -107,21 +107,20 @@ class ProxyControllerIntegrationTest {
     }
 
     @Test
-    void rutaPublicaAlertasZona_sinNingunToken_llegaAlProxyServiceYDevuelve200() throws Exception {
-        when(proxyService.proxy(any(HttpServletRequest.class), any()))
-                .thenReturn(ResponseEntity.ok("alertas".getBytes()));
-
+    void rutaAlertasZona_sinSesion_devuelve401PorqueEsDeLaVersion2() throws Exception {
         mockMvc.perform(get("/api/v1/alertas/zona"))
-                .andExpect(status().isOk());
+                .andExpect(status().isUnauthorized());
+
+        verifyNoInteractions(proxyService);
     }
 
     @Test
-    void rutaPublicaContactos_sinNingunToken_llegaAlProxyServiceYDevuelve200() throws Exception {
+    void rutaPublicaConfirmarReunificacion_sinNingunToken_llegaAlProxyServiceYDevuelve200() throws Exception {
         when(proxyService.proxy(any(HttpServletRequest.class), any()))
                 .thenReturn(ResponseEntity.ok("ok".getBytes()));
 
         /* X-Requested-With: el CsrfHeaderFilter rechaza con 403 cualquier POST sin este header */
-        mockMvc.perform(post("/api/v1/contactos")
+        mockMvc.perform(post("/api/v1/mascotas/m1/confirmar-reunificacion")
                         .header("X-Requested-With", "web")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{}"))

@@ -11,6 +11,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
+import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
@@ -37,6 +38,7 @@ class ChatTicketSinConfigurarIntegrationTest {
     @Test
     void sinConfiguracionDelChatDevuelve503() throws Exception {
         Jwt jwt = Jwt.withTokenValue("t").header("alg", "none").subject("usuario-1")
+                .claim("cognito:groups", List.of("v3"))
                 .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(3600)).build();
         when(jwtDecoder.decode(any())).thenReturn(jwt);
         when(idTokenDecoder.decode(any())).thenReturn(jwt);
