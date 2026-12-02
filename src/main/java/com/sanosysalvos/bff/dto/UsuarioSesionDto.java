@@ -9,4 +9,6 @@ import lombok.Data;
 public class UsuarioSesionDto {
     private String email;
     private String nombre;
+    private boolean esAdministrador;
+    private int version;
 }

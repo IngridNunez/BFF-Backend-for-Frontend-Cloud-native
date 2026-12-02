@@ -50,7 +50,7 @@ class LimiteBodyIntegrationTest {
     void unBodyDentroDelLimiteLlegaAlProxy() throws Exception {
         when(proxyService.proxy(any(HttpServletRequest.class), any())).thenReturn(ResponseEntity.ok("ok".getBytes()));
 
-        mockMvc.perform(post("/api/v1/contactos")
+        mockMvc.perform(post("/api/v1/mascotas/m1/confirmar-reunificacion")
                         .header("X-Requested-With", "web")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(new byte[1000]))
