@@ -2,6 +2,7 @@ package com.sanosysalvos.bff.controller;
 
 import com.sanosysalvos.bff.dto.SesionRequestDto;
 import com.sanosysalvos.bff.dto.UsuarioSesionDto;
+import com.sanosysalvos.bff.security.VersionUsuario;
 import com.sanosysalvos.bff.util.CookieUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 /*
  * Maneja el ciclo de vida de la sesion (entrar / seguir logueado / salir) via
@@ -99,7 +101,10 @@ public class AuthController {
             Jwt idToken = idTokenDecoder.decode(idTokenCookie);
             String email = idToken.getClaimAsString("email");
             String nombre = idToken.getClaimAsString("name");
-            return ResponseEntity.ok(new UsuarioSesionDto(email, nombre != null ? nombre : email));
+            List<String> grupos = idToken.getClaimAsStringList("cognito:groups");
+            boolean esAdministrador = grupos != null && grupos.contains("Administradores");
+            return ResponseEntity.ok(new UsuarioSesionDto(email, nombre != null ? nombre : email,
+                    esAdministrador, VersionUsuario.desde(grupos)));
         } catch (JwtException e) {
             return ResponseEntity.status(401).build();
         }

@@ -205,6 +205,28 @@ class AuthControllerTest {
     }
 
     @Test
+    void me_sinGruposEsVersion1YNoAdministrador() throws Exception {
+        when(idDecoder.decode("idt")).thenReturn(jwt("usuario-1", "persona@example.com", "Persona"));
+
+        mvc(false).perform(get("/api/v1/auth/me").header("Cookie", "id_token=idt"))
+                .andExpect(jsonPath("$.version").value(1))
+                .andExpect(jsonPath("$.esAdministrador").value(false));
+    }
+
+    @Test
+    void me_conGruposDevuelveLaVersionMasAltaYSiEsAdministrador() throws Exception {
+        Jwt conGrupos = Jwt.withTokenValue("t").header("alg", "none").subject("usuario-1")
+                .claim("email", "persona@example.com").claim("name", "Persona")
+                .claim("cognito:groups", List.of("Administradores", "v2"))
+                .issuedAt(Instant.now()).expiresAt(Instant.now().plusSeconds(3600)).build();
+        when(idDecoder.decode("idt")).thenReturn(conGrupos);
+
+        mvc(false).perform(get("/api/v1/auth/me").header("Cookie", "id_token=idt"))
+                .andExpect(jsonPath("$.version").value(2))
+                .andExpect(jsonPath("$.esAdministrador").value(true));
+    }
+
+    @Test
     void me_sinCookieDevuelve401() throws Exception {
         mvc(false).perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
         verifyNoInteractions(idDecoder);
