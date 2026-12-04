@@ -29,15 +29,31 @@ Qué hace el BFF:
 | `POST /api/v1/auth/session` | Público | Valida los tokens de Cognito y emite las cookies `access_token` e `id_token` |
 | `GET /api/v1/auth/me` | Público (lee la cookie) | Correo y nombre de la persona con sesión; `401` si no hay |
 | `POST /api/v1/auth/logout` | Público | Borra las cookies |
-| `POST /api/v1/chat/ticket` | Con sesión | Ticket de un solo uso para el WebSocket del chat (`503` si el chat no está configurado) |
+| `POST /api/v1/chat/ticket` | Con sesión y versión 3 | Ticket de un solo uso para el WebSocket del chat (`503` si el chat no está configurado) |
 | `GET /api/v1/mascotas`, `GET /api/v1/mascotas/{id}` | Público | Listado y detalle (invitados) |
-| `GET /api/v1/alertas/zona` | Público | Alertas cercanas |
-| `POST /api/v1/contactos` | Público | Contactar al dueño de un reporte, sin cuenta |
+| `GET /api/v1/alertas/**` (incluye `/alertas/zona`) | Versión 2 | Alertas cercanas y su administración |
+| `POST /api/v1/contactos` | Versión 2 | Contactar al dueño de un reporte |
+| `/api/v1/mascotas/admin/**` | Versión 2 (el microservicio exige además el grupo `Administradores`) | Moderación |
+| `GET /api/v1/mascotas/zonas-calientes` | Versión 3 | Reportes activos por zona |
+| `/api/v1/chat/**` | Versión 3 | Conversaciones y ticket del chat |
+| `/api/v1/ia/**` | Con sesión | Análisis de fotos (ms-IA) |
 | `POST /api/v1/mascotas/{id}/confirmar-reunificacion` | Público (autoriza el token del correo) | Confirmación desde el link del correo |
 | `GET /api/v1/mascotas/mis-mascotas`, `GET /api/v1/mascotas/presigned-url` | Con sesión | |
 | Cualquier otra ruta de `/api/v1/**` | Con sesión | Se reenvía al microservicio |
 
-Servicios configurados (`servicios.rutas`): `mascotas`, `alertas`, `contactos` (→ ms-alertas) y `chat`. Una ruta sin servicio o con un servicio que no existe responde `404`; si el microservicio no responde, `503` con `Retry-After`.
+Servicios configurados (`servicios.rutas`): `mascotas`, `alertas`, `contactos` (→ ms-alertas), `chat` e `ia` (→ ms-IA). Una ruta sin servicio o con un servicio que no existe responde `404`; si el microservicio no responde, `503` con `Retry-After`.
+
+## Versiones por usuario
+
+Cada entrega del ramo es una versión del sistema. La versión de cada persona sale de sus grupos de Cognito (`v1`, `v2`, `v3`; los crea Terraform):
+
+| Versión | Incluye |
+|---|---|
+| v1 | Registro, inicio de sesión, reportar, listado y detalle |
+| v2 | Lo de v1, más alertas por zona, contacto y moderación |
+| v3 | Lo de v2, más chat y zonas calientes |
+
+Sin grupo, o sin sesión, cuenta como v1; con varios grupos gana el más alto. Las reglas están en `SecurityConfig.versionMinima` y van antes de las rutas públicas. **Solo el BFF las aplica:** los microservicios no las repiten.
 
 ## Seguridad
 
@@ -71,7 +87,7 @@ El `application.yml` local solo trae el nombre y el import del Config Server; **
 | `SPRING_CONFIG_IMPORT` | No | Dirección del Config Server (en Docker: `optional:configserver:http://config-server:8888`) |
 | `EUREKA_CLIENT_SERVICEURL_DEFAULTZONE` | No | Dirección de Eureka |
 
-Crea un `.env` (ya está en `.gitignore`) con las obligatorias. **Nunca subas secretos al repositorio.**
+Copia `.env.example` a `.env` (ya está en `.gitignore`) y completa al menos las obligatorias. **Nunca subas secretos al repositorio.**
 
 ## Ejecutar
 
@@ -101,7 +117,7 @@ Se ejecutan **sin Cognito, sin Docker y sin red**: los decoders de JWT se simula
 
 Los informes quedan en `target/surefire-reports/`. En la consola verás líneas `ERROR` del `JwtFilter`: son esperadas, corresponden a las pruebas de rechazo (token inválido, subs distintos).
 
-**89 pruebas, 0 fallos** (a la fecha de este README):
+**104 pruebas, 0 fallos** (3 de diciembre de 2026). La tabla describe las clases principales; además, `VersionUsuarioTest` y `VersionPorUsuarioIntegrationTest` cubren el acceso por versión:
 
 | Clase | Pruebas | Qué cubre |
 |---|---|---|
